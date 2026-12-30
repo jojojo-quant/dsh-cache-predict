@@ -2,6 +2,8 @@
 
 Codex-style same-prefix Prompt Cache next-message predictions for DeepSeek Harness (Web & Desktop).
 
+![Live preview](../assets/preview.png)
+
 ## Highlights
 
 - **Same-Prefix Prompt Cache Reuse**: Replays your active session prefix verbatim so the model sees full context while keeping KV cache hits high (live `⚡ XX% · 0.Xs` indicator in the composer dock).

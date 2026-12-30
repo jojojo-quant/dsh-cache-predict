@@ -42,6 +42,7 @@
     "plugin",
     "src",
     "locale",
+    "assets/preview.png",
     "docs/DETAIL.md",
     "docs/DETAIL.zh.md",
     "icon.svg",

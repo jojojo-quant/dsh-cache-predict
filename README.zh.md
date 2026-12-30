@@ -6,6 +6,10 @@
 >
 > *非官方项目：由社区成员独立开发和维护，与 DeepSeek 官方无隶属关系。*
 
+![dsh-cache-predict 实拍效果 — 131K token 同前缀 100% 缓存命中，734ms 返回](assets/preview.png)
+
+*DeepSeek Harness 实拍（`DeepSeek-V4.1-Flash High`）：一轮 131K token 回复结束后，同前缀 Fork 立即命中 **`⚡ 100% · 734ms`**，在原生空输入框中流式给出贴合上下文的下一句预测。*
+
 ---
 
 ## 为什么做 `dsh-cache-predict`？
@@ -58,13 +62,13 @@
 ### 1. DSH Desktop（推荐）
 
 1. 在 DeepSeek Harness Desktop 侧边栏打开「**插件**」。
-2. 点击「**添加插件**」，输入 `dsh-cache-predict`（发 npm 后）或 GitHub 地址 `https://github.com/jojojo-quant/dsh-cache-predict`。
+2. 点击「**添加插件**」，输入 `dsh-cache-predict`。
 3. 安装完成后点击「**立即启用**」（如提示重启则重启客户端）。
 
 ### 2. DSH CLI（Web Profile）
 
 ```bash
-# 从 npm 安装（发包后）
+# 从 npm 安装
 dsh plugin --profile web add dsh-cache-predict
 
 # 或从本地克隆目录安装

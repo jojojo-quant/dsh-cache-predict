@@ -6,6 +6,10 @@
 >
 > *Unofficial community plugin — independently developed and maintained, not affiliated with DeepSeek.*
 
+![dsh-cache-predict live preview — 100% Prompt Cache hit in 734ms on a 131K-token prefix](assets/preview.png)
+
+*Live capture on DeepSeek Harness (`DeepSeek-V4.1-Flash High`): immediately after a 131K-token turn finishes, the same-prefix fork hits **`⚡ 100% · 734ms`** and streams a grounded next-prompt suggestion into the native placeholder slot.*
+
 ---
 
 ## Why `dsh-cache-predict`?
@@ -58,16 +62,16 @@ Compatible with DeepSeek Harness `>=0.3.0-rc.1 <0.5.0` (Web & Desktop).
 ### 1. DSH Desktop (Recommended)
 
 1. Open **Plugins** in DeepSeek Harness Desktop.
-2. Click **Add Plugin** and enter `dsh-cache-predict` (once published to npm) or the GitHub URL `https://github.com/jojojo-quant/dsh-cache-predict`.
+2. Click **Add Plugin** and enter `dsh-cache-predict`.
 3. Click **Enable** (or restart Desktop if prompted).
 
 ### 2. DSH CLI (Web Profile)
 
 ```bash
-# From npm (once published)
+# Install from npm
 dsh plugin --profile web add dsh-cache-predict
 
-# Or from a local clone
+# Or install from a local clone
 dsh plugin --profile web add "file:/path/to/dsh-cache-predict"
 
 dsh web

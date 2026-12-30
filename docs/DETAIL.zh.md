@@ -2,6 +2,8 @@
 
 面向 DeepSeek Harness（Web & Desktop）的 Codex 级同前缀 Prompt Cache 复用下一句预测插件。
 
+![实拍预览](../assets/preview.png)
+
 ## 核心特点
 
 - **同前缀 KV Prompt Cache 复用**：原样复放当前会话前缀（不破坏思考签名与工具前缀），在完整理解长上下文的同时保持高缓存命中率，并在输入框底栏实时展示命中率与耗时（`⚡ XX% · 0.Xs`）。
