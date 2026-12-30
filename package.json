@@ -1,0 +1,77 @@
+{
+  "name": "dsh-composer-predict",
+  "version": "0.1.0",
+  "description": "Codex-style prompt-cache-reusing composer predictions plugin for DeepSeek Harness (Web & Desktop): full-prefix fork with cache hit telemetry, streaming multi-candidate ghost text, native placeholder slot, and Windows/CJK IME guardrails.",
+  "type": "module",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "main": "./plugin/index.mjs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jojojo-quant/dsh-composer-predict.git"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "composer-predictions",
+    "prompt-cache",
+    "ghost-text",
+    "autocomplete"
+  ],
+  "exports": {
+    ".": "./plugin/index.mjs",
+    "./client": "./plugin/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "plugin",
+    "src",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "docs",
+    "README.md"
+  ],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.3.0-rc.1 <0.5.0-0"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-auxiliary-model": ">=0.4.0-rc.1",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "^3.18.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-auxiliary-model": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "check": "node --check plugin/index.mjs && node --check plugin/routes.mjs && node --check plugin/client.js && node --check src/contracts.mjs && node --check src/gate.mjs && node --check src/prompt.mjs && node --check src/parser.mjs && node --check src/compact.mjs && node --check src/predictor.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

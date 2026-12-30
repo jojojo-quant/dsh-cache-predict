@@ -1,0 +1,6 @@
+# dsh-composer-predict bundle patch — Host prediction engine + Browser native placeholder slot + DSH 0.4 auxiliary model row
+- insert:
+    - id: composer-predict
+      name: dsh-composer-predict
+    - id: auxiliary-model-composer-predict
+      name: '@deepseek-ai/dsh-auxiliary-model/slot'
