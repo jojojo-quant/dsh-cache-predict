@@ -1,6 +1,6 @@
-# `dsh-composer-predict` 架构与实施蓝图
+# `dsh-cache-predict` 架构与实施蓝图
 
-> **说明**：本文档为 Milestone 1 开工前的初始架构设计蓝图（规划稿中曾考虑 TypeScript + `esbuild` + `TypertRemoteService`）。当前已落地的 Milestone 1 实现采用**零构建、零运行时依赖**的原生 ESM（`plugin/*.mjs`、`src/*.mjs`、`plugin/client.js`）以及本机 Owner 鉴权 HTTP/NDJSON 流式通道以原生支持逐 token 渲染，最新模块结构与使用说明以 [README.md](../README.md) 为准。
+> **说明**：本文档为 Milestone 1 开工前的初始架构设计蓝图（规划稿曾暂定名 `dsh-composer-predict`，并评估过 TypeScript + `esbuild` + `TypertRemoteService`）。当前已落地的 Milestone 1 实现正式定名为 `dsh-cache-predict`，采用**零构建、零运行时依赖**的原生 ESM（`plugin/*.mjs`、`src/*.mjs`、`plugin/client.js`）以及本机 Owner 鉴权 HTTP/NDJSON 流式通道以原生支持逐 token 渲染，最新模块结构与使用说明以 [README.zh.md](../README.zh.md) 为准。
 >
 > 目标运行环境：DeepSeek Harness (`dsh`) `>= 0.4.0-rc.1`（兼容 Web + Desktop，向下兼容 `0.3.0-rc.1+` 的 `conversation.input.placeholder` 槽位）；Node.js `>= 22.19.0`。
 

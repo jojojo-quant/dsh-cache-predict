@@ -1,25 +1,34 @@
 {
-  "name": "dsh-composer-predict",
+  "name": "dsh-cache-predict",
   "version": "0.1.0",
-  "description": "Codex-style prompt-cache-reusing composer predictions plugin for DeepSeek Harness (Web & Desktop): full-prefix fork with cache hit telemetry, streaming multi-candidate ghost text, native placeholder slot, and Windows/CJK IME guardrails.",
+  "description": "Codex-style same-prefix Prompt Cache next-message prediction plugin for DeepSeek Harness (Web & Desktop).",
   "type": "module",
   "license": "MIT",
+  "author": "jojojo-quant",
+  "homepage": "https://github.com/jojojo-quant/dsh-cache-predict#readme",
+  "bugs": {
+    "url": "https://github.com/jojojo-quant/dsh-cache-predict/issues"
+  },
   "icon": "./icon.svg",
   "main": "./plugin/index.mjs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jojojo-quant/dsh-composer-predict.git"
+    "url": "git+https://github.com/jojojo-quant/dsh-cache-predict.git"
   },
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0 || >=0.4.0-rc.1 <0.5.0"
   },
   "keywords": [
+    "dsh",
     "dsh-plugin",
     "deepseek-harness",
-    "composer-predictions",
+    "deepseek-harness-plugin",
     "prompt-cache",
+    "composer",
     "ghost-text",
-    "autocomplete"
+    "autocomplete",
+    "tab-completion"
   ],
   "exports": {
     ".": "./plugin/index.mjs",
@@ -33,15 +42,15 @@
     "plugin",
     "src",
     "locale",
+    "docs/DETAIL.md",
+    "docs/DETAIL.zh.md",
     "icon.svg",
     "cordis.patch.yml",
-    "docs",
-    "README.md"
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
   ],
   "dsh": {
-    "engines": {
-      "dsh": ">=0.3.0-rc.1 <0.5.0-0"
-    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
@@ -50,7 +59,9 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-session",
-        "@deepseek-ai/dsh-client-locale"
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
     }
   },

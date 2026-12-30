@@ -1,14 +1,15 @@
 /**
- * Authenticated loopback HTTP/NDJSON routes for dsh-composer-predict.
+ * Authenticated loopback HTTP/NDJSON routes for dsh-cache-predict.
  *
  * Routes:
- * - POST /api/composer-predict          (NDJSON streaming or JSON prediction)
- * - POST /api/composer-predict/feedback (accepted | dismissed | ignored | resume)
- * - GET  /api/composer-predict/stats    (aggregate & per-session telemetry)
+ * - POST /api/cache-predict          (NDJSON streaming or JSON prediction)
+ * - POST /api/cache-predict/feedback (accepted | dismissed | ignored | resume)
+ * - GET  /api/cache-predict/stats    (aggregate & per-session telemetry)
  */
 
 import {
   MAX_BODY_BYTES,
+  REASON_HEADER,
   ROUTE_FEEDBACK,
   ROUTE_PREDICT,
   ROUTE_STATS,
@@ -49,7 +50,7 @@ export function isAllowedOrigin(origin, expectedPort) {
 }
 
 function end(res, status, reason) {
-  const headers = reason ? { 'x-composer-predict-reason': reason, 'cache-control': 'no-store' } : { 'cache-control': 'no-store' };
+  const headers = reason ? { [REASON_HEADER]: reason, 'cache-control': 'no-store' } : { 'cache-control': 'no-store' };
   res.writeHead(status, headers);
   res.end();
 }
@@ -199,7 +200,7 @@ export function createHandlers(deps) {
               hints: [],
               meta: { paused: true, reason: 'paused', unusedStreak: gate.unusedStreak },
             },
-            { 'x-composer-predict-reason': 'paused' },
+            { [REASON_HEADER]: 'paused' },
           );
         }
         return end(res, 204, gate.reason);
@@ -284,7 +285,7 @@ export function createHandlers(deps) {
 
         if (!result.ok) {
           if (result.reason !== 'aborted' && config.debug) {
-            logger?.info?.(`composer-predict: no suggestion (${result.reason})`, result.meta ?? {});
+            logger?.info?.(`cache-predict: no suggestion (${result.reason})`, result.meta ?? {});
           }
           if (ndjsonStarted) {
             writeNdjson({ type: 'final', hint: '', hints: [], meta: result.meta ?? { reason: result.reason } });

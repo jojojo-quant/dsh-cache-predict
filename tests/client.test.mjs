@@ -140,7 +140,7 @@ test('client engine streams NDJSON, cycles Alt+Up/Down, accepts via Tab, regener
     const parsedBody = init?.body ? JSON.parse(init.body) : null;
     fetchCalls.push({ url, body: parsedBody });
 
-    if (url === '/api/composer-predict/feedback') {
+    if (url === '/api/cache-predict/feedback') {
       return { status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ ok: true }) };
     }
 
@@ -275,7 +275,7 @@ test('client engine streams NDJSON, cycles Alt+Up/Down, accepts via Tab, regener
   assert.equal(refreshEv.prevented, true);
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(visible.get('sess-ui-1')?.text, '新换的一条建议');
-  const refreshReq = fetchCalls.find((c) => c.url === '/api/composer-predict' && c.body.forceRefresh === true);
+  const refreshReq = fetchCalls.find((c) => c.url === '/api/cache-predict' && c.body.forceRefresh === true);
   assert.deepEqual(refreshReq.body.exclude, ['跑一下全部测试', '检查一下 git diff']);
 
   // Tab accepts active candidate into draft (never auto-sends) and reports accepted feedback
@@ -285,7 +285,7 @@ test('client engine streams NDJSON, cycles Alt+Up/Down, accepts via Tab, regener
   assert.deepEqual(inserted, ['新换的一条建议']);
   assert.equal(focused, 1);
   assert.equal(visible.has('sess-ui-1'), false);
-  assert.ok(fetchCalls.some((c) => c.url === '/api/composer-predict/feedback' && c.body.action === 'accepted'));
+  assert.ok(fetchCalls.some((c) => c.url === '/api/cache-predict/feedback' && c.body.action === 'accepted'));
 
   // compositionstart immediately hides any active hint
   draft = '';

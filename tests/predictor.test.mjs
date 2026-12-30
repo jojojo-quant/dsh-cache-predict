@@ -36,14 +36,26 @@ function makeMockCtx({ chunks, modelInfo, onPrepare, onStream }) {
       async prepareCall(controls, signal, configure) {
         const info = modelInfo ?? {
           context: { contextWindow: 128_000 },
-          reasoning: { efforts: [{ id: 'off' }, { id: 'low' }, { id: 'high' }] },
+          reasoning: { efforts: [{ id: 'off' }, { id: 'low' }, { id: 'high' }, { id: 'max' }] },
         };
-        const configured = typeof configure === 'function' ? configure(controls, info) : controls;
-        onPrepare?.(configured, info);
+        const { provider, model, ...rest } = controls;
+        const configured = typeof configure === 'function'
+          ? { ...configure(rest, info), provider, model }
+          : controls;
+        const frozenConfig = Object.freeze({ ...configured });
+        onPrepare?.(frozenConfig, info);
         return {
-          config: configured,
+          config: frozenConfig,
           context: info.context,
           async *stream(options) {
+            // Enforce DSH 0.4 `LlmRuntime.prepareCall` -> `callConfigEquals` invariant!
+            for (const key of ['provider', 'model', 'reasoningEffort', 'temperature', 'maxTokens', 'stop']) {
+              if (options[key] !== frozenConfig[key]) {
+                const err = new Error(`prepared LLM call config changed before adapter dispatch (${key}: ${options[key]} !== ${frozenConfig[key]})`);
+                err.code = 'INVALID_PREPARED_CALL';
+                throw err;
+              }
+            }
             onStream?.(options);
             const list = typeof chunks === 'function' ? chunks(options) : chunks;
             for (const item of list) {
@@ -128,9 +140,38 @@ test('Engine A preserves byte-identical prefix, tools, toolHistory, sessionId, r
   assert.deepEqual(opts.tools, session.requestHeader().tools);
   assert.deepEqual(opts.toolHistory, session.toolHistory());
   assert.equal(opts.sessionId, session.id);
-  assert.equal(opts.purpose, 'composer-predict');
+  assert.equal(opts.purpose, 'cache-predict');
   assert.equal(opts.reasoningEffort, 'high');
   assert.equal(opts.maxTokens, DEFAULTS.thinkingMaxOutputTokens);
+});
+
+test('DeepSeek max reasoning effort sets thinkingMaxOutputTokens inside prepareCall without triggering INVALID_PREPARED_CALL', async () => {
+  const session = makeMockSession({
+    header: {
+      config: { provider: 'deepseek-account', model: 'deepseek-flash', reasoningEffort: 'max' },
+      tools: [{ name: 'bash', description: 'Run command', inputSchema: { type: 'object' } }],
+    },
+  });
+  let preparedConfig = null;
+  let streamOpts = null;
+  const ctx = makeMockCtx({
+    onPrepare: (cfg) => { preparedConfig = cfg; },
+    onStream: (opts) => { streamOpts = opts; },
+    chunks: [
+      { type: 'text-delta', text: '把结果导出成 JSON 给我\n' },
+      { type: 'usage', usage: { cacheReadTokens: 140_000, inputTokens: 1_200, cacheWriteTokens: 0, outputTokens: 180 } },
+      { type: 'finish', reason: { kind: 'stop' } },
+    ],
+  });
+
+  const result = await predictNextPrompt({ ctx, session, config: DEFAULTS });
+  assert.equal(result.ok, true);
+  assert.equal(result.meta.strategy, 'full-prefix');
+  assert.equal(result.meta.fallbackReason, null);
+  assert.equal(result.meta.cacheHitRate, 0.992);
+  assert.equal(preparedConfig.reasoningEffort, 'max');
+  assert.equal(preparedConfig.maxTokens, DEFAULTS.thinkingMaxOutputTokens);
+  assert.equal(streamOpts.maxTokens, preparedConfig.maxTokens);
 });
 
 test('reasoningEffort=lowest downgrades effort and keeps standard maxOutputTokens', async () => {

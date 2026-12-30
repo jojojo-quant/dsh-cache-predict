@@ -1,23 +1,24 @@
-// Browser half of dsh-composer-predict (DSH Web & Desktop):
+// Browser half of dsh-cache-predict (DSH Web & Desktop):
 // - Official `conversation.input.placeholder` chain slot for native ghost text
 // - `conversation.composer.dock` engine anchor + breathing dot (>160ms) + cache/latency pill + transparent pause/resume pill
 // - `plugins.bundle.settings` live settings panel
 // - Windows/CJK triple IME guardrail + popup/overlay menu guard + Tab / Alt+Up/Down / Alt+R / Esc shortcuts
 window.__ModuleLoader__.load({
-  id: 'dsh-composer-predict',
+  id: 'dsh-cache-predict',
   factory: (require) => {
     const module = { exports: {} };
     const exports = module.exports;
     const React = require('react');
 
-    const ROUTE_PREDICT = '/api/composer-predict';
-    const ROUTE_FEEDBACK = '/api/composer-predict/feedback';
+    const ROUTE_PREDICT = '/api/cache-predict';
+    const ROUTE_FEEDBACK = '/api/cache-predict/feedback';
+    const REASON_HEADER = 'x-cache-predict-reason';
     const SETTLE_DELAY_MS = 280;
     const SLOW_LOADING_MS = 160;
     const MAX_CANDIDATES = 3;
-    const NS = 'composer-predict';
-    const SLOT_ID = 'composer-predict';
-    const PACKAGE_NAME = 'dsh-composer-predict';
+    const NS = 'cache-predict';
+    const SLOT_ID = 'cache-predict';
+    const PACKAGE_NAME = 'dsh-cache-predict';
 
     const zh = {
       'ghost.accept': 'Tab 采纳',
@@ -138,7 +139,7 @@ window.__ModuleLoader__.load({
       ['candidateCount', 1, 3],
       ['maxHintChars', 20, 240],
       ['maxOutputTokens', 32, 2048],
-      ['thinkingMaxOutputTokens', 128, 4096],
+      ['thinkingMaxOutputTokens', 128, 8192],
       ['timeoutMs', 1000, 120000],
       ['perSessionCooldownMs', 0, 600000],
       ['unusedStreakLimit', 0, 100],
@@ -283,7 +284,7 @@ window.__ModuleLoader__.load({
       const item = React.useSyncExternalStore(subscribe, () => visible.get(props.sessionId) ?? null);
       if (item == null) return null;
       const badge = (kind, text) =>
-        React.createElement('span', { 'data-composer-predict': kind, style: KEY_STYLE }, text);
+        React.createElement('span', { 'data-cache-predict': kind, style: KEY_STYLE }, text);
       const children = [item.text, badge('hint-key', props.t('ghost.accept'))];
       if (item.total > 1) {
         children.push(
@@ -296,7 +297,7 @@ window.__ModuleLoader__.load({
       }
       return React.createElement(
         'span',
-        { 'data-composer-predict': 'ghost', 'data-composer-ghost': '' },
+        { 'data-cache-predict': 'ghost', 'data-composer-ghost': '' },
         ...children,
       );
     }
@@ -400,7 +401,7 @@ window.__ModuleLoader__.load({
 
       return React.createElement(
         'section',
-        { 'data-composer-predict': 'settings', style: { marginBottom: '12px' } },
+        { 'data-cache-predict': 'settings', style: { marginBottom: '12px' } },
         React.createElement('div', { style: { fontSize: '14px', fontWeight: 500, margin: '8px 0' } }, t('set.title')),
         ...rows,
         ro ? React.createElement('p', { style: { opacity: 0.7, fontSize: '12px' } }, t('set.readonly')) : null,
@@ -436,7 +437,7 @@ window.__ModuleLoader__.load({
       function mark(state, detail) {
         const label = detail === undefined ? state : state + ':' + detail;
         const element = anchor();
-        if (element?.dataset !== undefined) element.dataset.composerPredictState = label;
+        if (element?.dataset !== undefined) element.dataset.cachePredictState = label;
       }
 
       function updateDock(patch) {
@@ -646,7 +647,7 @@ window.__ModuleLoader__.load({
           });
           if (controller.signal.aborted) return;
 
-          const reason = response.headers.get('x-composer-predict-reason') ?? '';
+          const reason = response.headers.get(REASON_HEADER) ?? '';
           if (response.status !== 200) {
             return mark('reply', response.status + (reason ? ' ' + reason : ''));
           }
@@ -863,7 +864,7 @@ window.__ModuleLoader__.load({
           key: 'anchor',
           ref: anchorRef,
           hidden: true,
-          'data-composer-predict-anchor': SLOT_ID,
+          'data-cache-predict-anchor': SLOT_ID,
         }),
       ];
 
@@ -874,7 +875,7 @@ window.__ModuleLoader__.load({
             {
               key: 'paused',
               type: 'button',
-              'data-composer-predict': 'paused',
+              'data-cache-predict': 'paused',
               style: { ...PILL_STYLE, background: 'transparent', color: 'inherit', cursor: 'pointer' },
               onClick: () => dock.onResume?.(),
             },
@@ -885,7 +886,7 @@ window.__ModuleLoader__.load({
         children.push(
           React.createElement('span', {
             key: 'loading',
-            'data-composer-predict': 'loading',
+            'data-cache-predict': 'loading',
             title: t('dock.loading'),
             style: DOT_STYLE,
           }),
@@ -898,7 +899,7 @@ window.__ModuleLoader__.load({
               'span',
               {
                 key: 'stats',
-                'data-composer-predict': 'stats',
+                'data-cache-predict': 'stats',
                 title: formatStatsTooltip(dock.meta, t('dock.cacheTitle')),
                 style: PILL_STYLE,
               },
@@ -912,7 +913,7 @@ window.__ModuleLoader__.load({
     }
 
     exports.apply = function apply(ctx, config) {
-      ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'composer-predict: dictionaries');
+      ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'cache-predict: dictionaries');
       ctx.inject(['slots', 'sessions', 'configForms'], (scope) => {
         const form = scope.configForms?.get?.(SLOT_ID) ?? null;
 

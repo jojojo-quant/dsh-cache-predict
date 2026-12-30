@@ -1,30 +1,7 @@
 {
-  "ghost.accept": "Tab 采纳",
-  "ghost.cycle": "Alt+↑↓ 切换",
-  "ghost.refresh": "Alt+R 换一批",
-  "dock.thinking": "预测中…",
-  "dock.paused": "连续未采纳已自动暂停预测，点击恢复",
-  "dock.resume": "恢复预测",
-  "set.title": "输入框预测设置",
-  "set.enabled": "启用下一句预测",
-  "set.contextStrategy": "上下文与缓存策略",
-  "set.contextStrategy.auto": "自动（同前缀复用缓存，受限时降级精简）",
-  "set.contextStrategy.full-prefix": "强制同前缀 Fork（最大化 Prompt Cache）",
-  "set.contextStrategy.compact": "仅精简近几轮摘要",
-  "set.reasoningEffort": "同路由推理深度",
-  "set.reasoningEffort.inherit": "继承当前会话（保 KV 缓存命中）",
-  "set.reasoningEffort.lowest": "最低档（更快首字，部分模型可能掉缓存）",
-  "set.locale": "预测语言",
-  "set.locale.auto": "跟随对话",
-  "set.locale.zh": "中文",
-  "set.locale.en": "English",
-  "set.candidateCount": "候选条数（1–3）",
-  "set.maxHintChars": "单条字数上限（20–240）",
-  "set.maxOutputTokens": "输出 Token 上限（64–2048）",
-  "set.timeoutMs": "请求超时（毫秒）",
-  "set.unusedStreakLimit": "连续忽略多少次后自动暂停（0 = 不暂停）",
-  "set.showStats": "在底栏显示缓存命中率与耗时",
-  "set.route": "手动覆盖路由（provider/model）",
-  "set.empty": "留空 = 跟随主会话 / 辅助模型设置",
-  "set.readonly": "当前配置只读"
+  "meta": {
+    "title": "同前缀缓存预测",
+    "description": "Codex 级同前缀 Prompt Cache 复用的输入框下一句流式灰字预测（Web / Desktop 原生）。",
+    "detail": "docs/DETAIL.zh.md"
+  }
 }

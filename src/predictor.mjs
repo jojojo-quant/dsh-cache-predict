@@ -8,11 +8,11 @@
  *
  * Engine B — Compact Fallback:
  *   Used when pinned to a separate auxiliary model, when `contextStrategy === 'compact'`,
- *   or when `auto` guardrails bypass/recover from full-prefix (local single-slot server,
- *   server-side remote tools, context window budget exceeded, or provider replay rejection).
+ *   or when guardrails bypass/recover from full-prefix (server-side remote tools, local single-slot
+ *   server, context window budget exceeded, or provider replay rejection).
  */
 
-import { clampInt, DEFAULTS, MAX_CANDIDATES, MAX_HINT_CHARS } from './contracts.mjs';
+import { clampInt, DEFAULTS, MAX_CANDIDATES, MAX_HINT_CHARS, PLUGIN_NAME } from './contracts.mjs';
 import { buildCompactTranscript, extractLastUserText, hasPredictableTurn } from './compact.mjs';
 import {
   estimatePrefixTokens,
@@ -31,11 +31,8 @@ const NON_THINKING_EFFORTS = new Set(['off', 'none', 'disabled', '0', 'false']);
 
 /**
  * Compute prompt cache hit ratio from DSH TokenUsage.
- * Handles both additive accounting (inputTokens = uncached input, e.g. Anthropic / DSH normalized)
- * and inclusive accounting (inputTokens = total prompt tokens including cacheReadTokens).
- *
- * @param {any} usage
- * @returns {{ cacheReadTokens: number, inputTokens: number, cacheWriteTokens: number, outputTokens: number, cacheHitRate: number | null } | null}
+ * Aligned with DSH `dsh-llm-deepseek` & `dsh-llm-pi-ai` accounting:
+ * `inputTokens` is non-cached input; total prompt = inputTokens + cacheReadTokens + cacheWriteTokens.
  */
 export function normalizeUsage(usage) {
   if (!usage || typeof usage !== 'object') return null;
@@ -44,8 +41,6 @@ export function normalizeUsage(usage) {
   const inputTokens = Math.max(0, Number(usage.inputTokens) || 0);
   const outputTokens = Math.max(0, Number(usage.outputTokens) || 0);
 
-  // In DSH's TokenUsage (aligned with pi-ai / Anthropic):
-  // `inputTokens` is non-cached input tokens; total prompt = inputTokens + cacheReadTokens + cacheWriteTokens.
   const denom = inputTokens + cacheReadTokens + cacheWriteTokens;
   const cacheHitRate = denom > 0
     ? Math.min(1, Math.round((cacheReadTokens / denom) * 1000) / 1000)
@@ -127,54 +122,62 @@ export function resolvePredictionPlan({ sessionHeader, auxSelection, config }) {
   };
 }
 
-function buildConfigureCall({ config, plan, strategy, onModelInfo }) {
+function isThinkingEffortActive(effort, modelInfo) {
+  if (typeof effort === 'string' && effort.length > 0) {
+    return !NON_THINKING_EFFORTS.has(effort.toLowerCase());
+  }
+  if (modelInfo?.reasoning && modelInfo.reasoning.alwaysOn === true) return true;
+  return false;
+}
+
+/**
+ * Select concrete `reasoningEffort` AND `maxTokens` inside `prepareCall`'s `configure` callback.
+ * CRITICAL DSH 0.4 invariant: `PreparedLlmCall.stream(options)` enforces `callConfigEquals(options, call.config)`
+ * and throws `INVALID_PREPARED_CALL` if `maxTokens` or `reasoningEffort` is altered after `prepareCall`.
+ */
+function buildConfigureCall({
+  config,
+  plan,
+  strategy,
+  maxOutputTokens,
+  thinkingMaxOutputTokens,
+  onModelInfo,
+}) {
   return (controls, modelInfo) => {
     onModelInfo?.(modelInfo);
     const efforts = Array.isArray(modelInfo?.reasoning?.efforts) ? modelInfo.reasoning.efforts : [];
+    let nextControls = controls;
 
     // 1. Respect an explicit per-task reasoningEffort chosen in DSH 0.4 Auxiliary Model settings.
     if (plan.auxConfigure && plan.auxRequestedEffort !== undefined) {
-      return plan.auxConfigure(controls, modelInfo);
-    }
-
-    // 2. For full-prefix with 'inherit', match parent session reasoningEffort verbatim so KV prefix stays identical.
-    if (
+      nextControls = plan.auxConfigure(controls, modelInfo);
+    } else if (
       strategy === 'full-prefix' &&
       config.reasoningEffort === 'inherit' &&
       plan.sameRoute &&
       plan.inheritedEffort !== undefined
     ) {
+      // 2. For full-prefix with 'inherit', match parent session reasoningEffort verbatim so KV prefix stays identical.
       if (efforts.some((e) => e.id === plan.inheritedEffort)) {
-        return { ...controls, reasoningEffort: plan.inheritedEffort };
+        nextControls = { ...controls, reasoningEffort: plan.inheritedEffort };
       }
-      return controls;
+    } else if (efforts.length > 0 && typeof efforts[0]?.id === 'string') {
+      // 3. Otherwise (lowest effort or compact mode), pick the model's lowest supported effort if declared.
+      nextControls = { ...controls, reasoningEffort: efforts[0].id };
+    } else if (plan.auxConfigure) {
+      nextControls = plan.auxConfigure(controls, modelInfo);
     }
 
-    // 3. Otherwise (lowest effort or compact mode), pick the model's lowest supported effort if declared.
-    if (efforts.length > 0 && typeof efforts[0]?.id === 'string') {
-      return { ...controls, reasoningEffort: efforts[0].id };
-    }
-
-    if (plan.auxConfigure) {
-      return plan.auxConfigure(controls, modelInfo);
-    }
-    return controls;
+    const thinkingActive = isThinkingEffortActive(nextControls?.reasoningEffort, modelInfo);
+    const effectiveMaxTokens = thinkingActive ? thinkingMaxOutputTokens : maxOutputTokens;
+    return { ...nextControls, maxTokens: effectiveMaxTokens };
   };
-}
-
-function isThinkingEffortActive(effort, modelInfo) {
-  if (typeof effort === 'string' && effort.length > 0) {
-    return !NON_THINKING_EFFORTS.has(effort.toLowerCase());
-  }
-  // Models with a non-optional reasoning mode might omit reasoningEffort while still emitting thinking blocks.
-  if (modelInfo?.reasoning && modelInfo.reasoning.alwaysOn === true) return true;
-  return false;
 }
 
 function isAbortError(error, signal) {
   if (signal?.aborted) return true;
   if (!error) return false;
-  return error.name === 'AbortError' || error.code === 'ABORT_ERR' || error.code === 'COMPOSER_PREDICT_TIMEOUT';
+  return error.name === 'AbortError' || error.code === 'ABORT_ERR' || error.code === 'CACHE_PREDICT_TIMEOUT';
 }
 
 async function runSingleAttempt({
@@ -199,7 +202,7 @@ async function runSingleAttempt({
   const thinkingMaxOutputTokens = clampInt(
     config.thinkingMaxOutputTokens,
     maxOutputTokens,
-    4096,
+    8192,
     DEFAULTS.thinkingMaxOutputTokens,
   );
 
@@ -222,7 +225,7 @@ async function runSingleAttempt({
   }
 
   let observedModelInfo = null;
-  const call = await ctx.llm.prepareCall(
+  let call = await ctx.llm.prepareCall(
     {
       provider: plan.provider,
       model: plan.model,
@@ -233,6 +236,8 @@ async function runSingleAttempt({
       config,
       plan,
       strategy: effectiveStrategy,
+      maxOutputTokens,
+      thinkingMaxOutputTokens,
       onModelInfo: (info) => {
         observedModelInfo = info;
       },
@@ -254,11 +259,32 @@ async function runSingleAttempt({
         fallbackReason = 'exceeds-context-window';
       }
     }
+
+    // If post-inspection downgraded from full-prefix to compact, re-prepare so compact uses
+    // lowest reasoningEffort and compact maxOutputTokens while keeping call.config intact.
+    if (effectiveStrategy === 'compact') {
+      call = await ctx.llm.prepareCall(
+        {
+          provider: plan.provider,
+          model: plan.model,
+          maxTokens: maxOutputTokens,
+        },
+        signal,
+        buildConfigureCall({
+          config,
+          plan,
+          strategy: 'compact',
+          maxOutputTokens,
+          thinkingMaxOutputTokens,
+          onModelInfo: (info) => {
+            observedModelInfo = info;
+          },
+        }),
+      );
+    }
   }
 
   const finalEffort = call?.config?.reasoningEffort;
-  const thinkingActive = isThinkingEffortActive(finalEffort, observedModelInfo);
-  const effectiveMaxTokens = thinkingActive ? thinkingMaxOutputTokens : maxOutputTokens;
 
   const streamController = new AbortController();
   const onParentAbort = () => streamController.abort(signal.reason);
@@ -271,12 +297,11 @@ async function runSingleAttempt({
   if (effectiveStrategy === 'full-prefix') {
     // Engine A: byte-identical KV prefix!
     // - `derivedMessages` already begins with the session's exact system message.
-    // - NEVER set `options.system` and NEVER set `options.stop` (unsupported in llm-pi-ai).
+    // - NEVER set `options.system`, NEVER set `options.stop`, NEVER mutate `call.config` scalars.
     const tools = sessionHeader?.tools;
     const toolHistory = typeof session.toolHistory === 'function' ? session.toolHistory() : undefined;
     options = {
       ...call.config,
-      maxTokens: effectiveMaxTokens,
       messages: [
         ...derivedMessages,
         {
@@ -284,10 +309,10 @@ async function runSingleAttempt({
           content: [{ type: 'text', text: buildFullPrefixInstruction(promptOpts) }],
         },
       ],
-      ...(tools !== undefined ? { tools } : {}),
+      ...(tools !== undefined ? { tools: [...tools] } : {}),
       ...(toolHistory !== undefined ? { toolHistory } : {}),
       sessionId: session.id,
-      purpose: 'composer-predict',
+      purpose: PLUGIN_NAME,
       signal: streamController.signal,
     };
   } else {
@@ -313,7 +338,6 @@ async function runSingleAttempt({
     }
     options = {
       ...call.config,
-      maxTokens: effectiveMaxTokens,
       system: buildCompactSystemPrompt(promptOpts),
       messages: [
         {
@@ -322,7 +346,7 @@ async function runSingleAttempt({
         },
       ],
       sessionId: session.id,
-      purpose: 'composer-predict',
+      purpose: PLUGIN_NAME,
       signal: streamController.signal,
     };
   }
@@ -484,9 +508,9 @@ export async function predictNextPrompt({
   }
   const timer = setTimeout(() => {
     timeoutController.abort(
-      Object.assign(new Error('composer-predict timeout'), {
+      Object.assign(new Error('cache-predict timeout'), {
         name: 'AbortError',
-        code: 'COMPOSER_PREDICT_TIMEOUT',
+        code: 'CACHE_PREDICT_TIMEOUT',
       }),
     );
   }, timeoutMs);
@@ -506,7 +530,7 @@ export async function predictNextPrompt({
         }
         if (config?.debug) {
           ctx.logger?.warn?.(
-            `composer-predict: auxiliary slot resolve failed (${error instanceof Error ? error.message : String(error)}); falling back to session route`,
+            `cache-predict: auxiliary slot resolve failed (${error instanceof Error ? error.message : String(error)}); falling back to session route`,
           );
         }
       }
@@ -549,7 +573,7 @@ export async function predictNextPrompt({
       ) {
         if (config?.debug) {
           ctx.logger?.warn?.(
-            `composer-predict: full-prefix failed (${error instanceof Error ? error.message : String(error)}); retrying with compact`,
+            `cache-predict: full-prefix failed (${error instanceof Error ? error.message : String(error)}); retrying with compact`,
           );
         }
         try {

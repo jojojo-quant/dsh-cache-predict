@@ -1,13 +1,14 @@
 /**
- * Shared constants, defaults, and request validation for dsh-composer-predict.
+ * Shared constants, defaults, and request validation for dsh-cache-predict.
  */
 
-export const PLUGIN_NAME = 'composer-predict';
-export const PACKAGE_NAME = 'dsh-composer-predict';
-export const ROUTE_PREFIX = '/api/composer-predict';
-export const ROUTE_PREDICT = '/api/composer-predict';
-export const ROUTE_FEEDBACK = '/api/composer-predict/feedback';
-export const ROUTE_STATS = '/api/composer-predict/stats';
+export const PLUGIN_NAME = 'cache-predict';
+export const PACKAGE_NAME = 'dsh-cache-predict';
+export const ROUTE_PREFIX = '/api/cache-predict';
+export const ROUTE_PREDICT = '/api/cache-predict';
+export const ROUTE_FEEDBACK = '/api/cache-predict/feedback';
+export const ROUTE_STATS = '/api/cache-predict/stats';
+export const REASON_HEADER = 'x-cache-predict-reason';
 
 export const MAX_BODY_BYTES = 16_384;
 export const MAX_CANDIDATES = 3;
@@ -23,7 +24,7 @@ export const DEFAULTS = Object.freeze({
   candidateCount: 3,
   maxHintChars: 240,
   maxOutputTokens: 256,
-  thinkingMaxOutputTokens: 768,
+  thinkingMaxOutputTokens: 1536,
   timeoutMs: 20_000,
   perSessionCooldownMs: 0,
   unusedStreakLimit: 20,
@@ -40,7 +41,7 @@ export function clampInt(value, min, max, fallback) {
 }
 
 /**
- * Parse POST /api/composer-predict body.
+ * Parse POST /api/cache-predict body.
  * @param {unknown} raw
  * @returns {{ ok: true, request: { sessionId: string, stream: boolean, forceRefresh: boolean, locale?: 'zh' | 'en', exclude: string[] } } | { ok: false, reason: string }}
  */
@@ -74,7 +75,7 @@ export function parsePredictRequest(raw) {
 }
 
 /**
- * Parse POST /api/composer-predict/feedback body.
+ * Parse POST /api/cache-predict/feedback body.
  * @param {unknown} raw
  */
 export function parseFeedbackRequest(raw) {

@@ -38,6 +38,7 @@ function buildSharedRules({ candidateCount, maxHintChars, locale, exclude }) {
     langLine,
     countLine,
     'Formatting rules: write strictly in the user\'s first-person voice (never assistant voice like "Would you like me to..." or "需要我帮你..."). Plain text only — NO numbering, NO bullets, NO quotes, NO Markdown, NO explanations, NO JSON, and DO NOT call any tools.',
+    'Keep any internal reasoning extremely brief (at most one or two short thoughts) so the suggestions appear immediately.',
     excludeBlock,
   ].filter(Boolean).join('\n');
 }

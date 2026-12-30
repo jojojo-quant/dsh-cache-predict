@@ -6,7 +6,7 @@ import { createSessionLedger } from '../src/gate.mjs';
 import { createHandlers, isAllowedOrigin, isLoopbackAddress } from '../plugin/routes.mjs';
 import { attachSessionLifecycle, resolveConfig } from '../plugin/index.mjs';
 
-function makeReq({ method = 'POST', url = '/api/composer-predict', ip = '127.0.0.1', headers = {}, body = '' } = {}) {
+function makeReq({ method = 'POST', url = '/api/cache-predict', ip = '127.0.0.1', headers = {}, body = '' } = {}) {
   const req = new EventEmitter();
   req.method = method;
   req.url = url;
@@ -119,7 +119,7 @@ test('routes enforce loopback, owner peer, origin, and sec-fetch-site gates', as
   const rNoAuth = makeRes();
   await handlers.handlePredict(makeReq({ body: { sessionId: 's1' } }), rNoAuth, undefined);
   assert.equal(rNoAuth.statusCode, 403);
-  assert.equal(rNoAuth.headers['x-composer-predict-reason'], 'no-auth-context');
+  assert.equal(rNoAuth.headers['x-cache-predict-reason'], 'no-auth-context');
 
   // Feedback rejects unknown sessionId with 404 before mutating ledger
   const rUnknownFb = makeRes();
@@ -144,7 +144,7 @@ test('routes enforce loopback, owner peer, origin, and sec-fetch-site gates', as
   const rSub = makeRes();
   await handlers.handlePredict(makeReq({ body: { sessionId: 'sub1' } }), rSub, OWNER_PEER);
   assert.equal(rSub.statusCode, 204);
-  assert.equal(rSub.headers['x-composer-predict-reason'], 'subagent-session');
+  assert.equal(rSub.headers['x-cache-predict-reason'], 'subagent-session');
 });
 
 test('predict route streams NDJSON partials, caches final result, and respects feedback pause/resume', async () => {
@@ -208,7 +208,7 @@ test('predict route streams NDJSON partials, caches final result, and respects f
   // 4. Stats endpoint exposes telemetry & session paused state
   const rStats = makeRes();
   await handlers.handleStats(
-    makeReq({ method: 'GET', url: '/api/composer-predict/stats?sessionId=s1' }),
+    makeReq({ method: 'GET', url: '/api/cache-predict/stats?sessionId=s1' }),
     rStats,
     OWNER_PEER,
   );

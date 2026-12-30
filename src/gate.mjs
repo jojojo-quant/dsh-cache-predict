@@ -1,5 +1,5 @@
 /**
- * Guardrails, session ledger, turn fingerprinting, and telemetry for dsh-composer-predict.
+ * Guardrails, session ledger, turn fingerprinting, and telemetry for dsh-cache-predict.
  *
  * Implements:
  * - Subagent / side-session skip
@@ -95,6 +95,8 @@ export function estimateTextTokens(text) {
 
 /**
  * Estimate total input tokens for derivedMessages + tools definition payload.
+ * Aligned with DSH 0.4 content blocks (`text`, `reasoning`, `tool-call`, `role: 'tool'`)
+ * as well as legacy `thinking` / `tool-result` shapes.
  */
 export function estimatePrefixTokens(derivedMessages, tools) {
   let total = 0;
@@ -107,12 +109,17 @@ export function estimatePrefixTokens(derivedMessages, tools) {
         for (const block of msg.content) {
           if (block?.type === 'text' && typeof block.text === 'string') {
             total += estimateTextTokens(block.text);
+          } else if (block?.type === 'reasoning' && typeof block.text === 'string') {
+            total += estimateTextTokens(block.text);
           } else if (block?.type === 'thinking' && typeof block.thinking === 'string') {
             total += estimateTextTokens(block.thinking);
           } else if (block?.type === 'tool-call') {
             total += 24 + estimateTextTokens(typeof block.arguments === 'string' ? block.arguments : JSON.stringify(block.arguments ?? ''));
-          } else if (block?.type === 'tool-result') {
-            total += 16 + estimateTextTokens(typeof block.content === 'string' ? block.content : JSON.stringify(block.content ?? ''));
+          } else if (block?.type === 'tool-result' || msg?.role === 'tool') {
+            const payload = typeof block?.text === 'string'
+              ? block.text
+              : (typeof block?.content === 'string' ? block.content : JSON.stringify(block?.content ?? block ?? ''));
+            total += 16 + estimateTextTokens(payload);
           } else if (block) {
             total += 24;
           }

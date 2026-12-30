@@ -1,30 +1,7 @@
 {
-  "ghost.accept": "Tab",
-  "ghost.cycle": "Alt+↑↓",
-  "ghost.refresh": "Alt+R",
-  "dock.thinking": "Predicting…",
-  "dock.paused": "Predictions paused (unused streak) — click to resume",
-  "dock.resume": "Resume",
-  "set.title": "Composer Predict Settings",
-  "set.enabled": "Enable composer predictions",
-  "set.contextStrategy": "Context strategy",
-  "set.contextStrategy.auto": "Auto (same-prefix cache fork, fallback compact)",
-  "set.contextStrategy.full-prefix": "Full-prefix fork (maximize prompt cache)",
-  "set.contextStrategy.compact": "Compact recent turns only",
-  "set.reasoningEffort": "Reasoning effort (same-route fork)",
-  "set.reasoningEffort.inherit": "Inherit session (preserve KV cache)",
-  "set.reasoningEffort.lowest": "Lowest (faster TTFT, may miss cache)",
-  "set.locale": "Suggestion language",
-  "set.locale.auto": "Follow conversation",
-  "set.locale.zh": "中文",
-  "set.locale.en": "English",
-  "set.candidateCount": "Candidates (1–3)",
-  "set.maxHintChars": "Max characters per line (20–240)",
-  "set.maxOutputTokens": "Max output tokens (64–2048)",
-  "set.timeoutMs": "Timeout (ms)",
-  "set.unusedStreakLimit": "Auto-pause after N ignored (0 = off)",
-  "set.showStats": "Show cache hit & latency pill",
-  "set.route": "Route override (provider/model)",
-  "set.empty": "empty = follow session / auxiliary slot",
-  "set.readonly": "Configuration is read-only"
+  "meta": {
+    "title": "Cache Predict",
+    "description": "Codex-style same-prefix Prompt Cache next-prompt ghost text predictions for Web & Desktop.",
+    "detail": "docs/DETAIL.md"
+  }
 }

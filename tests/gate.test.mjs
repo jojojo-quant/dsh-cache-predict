@@ -42,13 +42,15 @@ test('hasServerSideTools distinguishes provider-executed server tools from norma
   );
 });
 
-test('estimatePrefixTokens and fitsContextWindow enforce 92% budget', () => {
+test('estimatePrefixTokens and fitsContextWindow enforce 92% budget including DSH 0.4 reasoning & tool blocks', () => {
   const msgs = [
     { role: 'system', content: [{ type: 'text', text: 'System prompt '.repeat(100) }] },
     { role: 'user', content: [{ type: 'text', text: '帮我分析一下代码结构' }] },
+    { role: 'assistant', content: [{ type: 'reasoning', text: 'Reasoning trace '.repeat(60) }] },
+    { role: 'tool', content: [{ type: 'text', text: 'Tool output '.repeat(60) }] },
   ];
   const est = estimatePrefixTokens(msgs, [{ name: 'read_file', description: 'read' }]);
-  assert.ok(est > 300);
+  assert.ok(est > 600);
   assert.equal(fitsContextWindow(est, 128_000, 1024), true);
   assert.equal(fitsContextWindow(118_000, 128_000, 1024), false);
   assert.equal(fitsContextWindow(999_999, null, 1024), true);

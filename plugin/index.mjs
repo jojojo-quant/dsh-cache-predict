@@ -1,11 +1,11 @@
 /**
- * Host entrypoint for dsh-composer-predict.
+ * Host entrypoint for dsh-cache-predict.
  *
  * Mounts:
  * - Volatile Schemastery config (live editable in DSH Plugin Manager without reload)
- * - DSH 0.4 AuxiliaryModel bound slot (`composer-predict`, defaultModel: 'primary', inherits reasoning effort)
+ * - DSH 0.4 AuxiliaryModel bound slot (`cache-predict`, defaultModel: 'primary', defaultEffort: 'inherit')
  * - Session lifecycle event listeners (immediately cancels stale in-flight predictions on turn/start & user/message)
- * - Authenticated loopback HTTP/NDJSON routes (`/api/composer-predict`, `/feedback`, `/stats`)
+ * - Authenticated loopback HTTP/NDJSON routes (`/api/cache-predict`, `/feedback`, `/stats`)
  */
 
 import { DEFAULTS, PLUGIN_NAME } from '../src/contracts.mjs';
@@ -34,7 +34,7 @@ try {
     candidateCount: z.number().step(1).min(1).max(3).default(DEFAULTS.candidateCount).volatile(),
     maxHintChars: z.number().step(1).min(20).max(240).default(DEFAULTS.maxHintChars).volatile(),
     maxOutputTokens: z.number().step(1).min(32).max(2048).default(DEFAULTS.maxOutputTokens).volatile(),
-    thinkingMaxOutputTokens: z.number().step(1).min(128).max(4096).default(DEFAULTS.thinkingMaxOutputTokens).volatile(),
+    thinkingMaxOutputTokens: z.number().step(1).min(128).max(8192).default(DEFAULTS.thinkingMaxOutputTokens).volatile(),
     timeoutMs: z.number().step(1).min(1000).max(120000).default(DEFAULTS.timeoutMs).volatile(),
     perSessionCooldownMs: z.number().step(1).min(0).max(600000).default(DEFAULTS.perSessionCooldownMs).volatile(),
     unusedStreakLimit: z.number().step(1).min(0).max(100).default(DEFAULTS.unusedStreakLimit).volatile(),
@@ -66,7 +66,7 @@ export function resolveConfig(config) {
   const hasProvider = typeof snapshot.provider === 'string' && snapshot.provider.trim() !== '';
   const hasModel = typeof snapshot.model === 'string' && snapshot.model.trim() !== '';
   if (hasProvider !== hasModel) {
-    throw new Error('composer-predict: provider and model must be configured together');
+    throw new Error('cache-predict: provider and model must be configured together');
   }
 
   const resolved = { ...DEFAULTS };
@@ -100,12 +100,13 @@ async function loadAuxiliarySlot(ctx) {
     if (typeof AuxiliaryModel?.bindSlot !== 'function') return undefined;
     return AuxiliaryModel.bindSlot(ctx, {
       id: PLUGIN_NAME,
-      label: { en: 'Composer Predict', zh: '输入框预测' },
+      label: { en: 'Cache Predict', zh: '同前缀缓存预测' },
       defaultModel: 'primary',
+      defaultEffort: 'inherit',
     });
   } catch (error) {
     ctx.logger?.warn?.(
-      `composer-predict: auxiliary-model slot unavailable (${error instanceof Error ? error.message : String(error)}); following conversation model`,
+      `cache-predict: auxiliary-model slot unavailable (${error instanceof Error ? error.message : String(error)}); following conversation model`,
     );
     return undefined;
   }
@@ -162,17 +163,17 @@ async function boot(ctx, resolved, ledger) {
         ledger,
         logger: ctx.logger,
       }),
-    'composer-predict: routes',
+    'cache-predict: routes',
   );
 }
 
 export function apply(ctx, config) {
   const resolved = resolveConfig(config);
   const ledger = createSessionLedger();
-  ctx.effect(() => attachSessionLifecycle(ctx, ledger), 'composer-predict: session-lifecycle');
+  ctx.effect(() => attachSessionLifecycle(ctx, ledger), 'cache-predict: session-lifecycle');
   void boot(ctx, resolved, ledger).catch((error) => {
     ctx.logger?.warn?.(
-      `composer-predict: failed to boot host routes (${error instanceof Error ? error.message : String(error)})`,
+      `cache-predict: failed to boot host routes (${error instanceof Error ? error.message : String(error)})`,
     );
   });
 }
